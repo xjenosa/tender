@@ -22,7 +22,7 @@ their name below and writes their own section of this file.
 | A, the frame | the app, its pages and this repository's rules: Max (`xjenosa`) |
 | B, the source | reading the saved CIVD pages: Ken (`Kenneth88880`) |
 | C, the filter | the keyword list and how it is scored: Vansh (`vanshbarot08`) |
-| D, the model | the model step and the evaluation |
+| D, the model | the model step and the evaluation: Paul (`minsikpaul92`) |
 
 The rules every contributor follows, person or agent, are in `AGENTS.md`, and
 what "done" means is in `docs/Acceptance.md`.
@@ -55,3 +55,30 @@ keyword goes straight to Bidding, and the model never sees it (ADR 0003).
 - **Check it:** `python -m unittest tests.test_filter`.
 - **What we found:** on our 214 labelled listings, the longer list the research
   used caught 2 of the 4 relevant ones and let through 14 others.
+
+## D, the model
+
+`src/ai_relevance.py` asks a model about each listing the keywords missed,
+through OpenRouter with your own key in `OPENROUTER_API_KEY`. A general LLM
+answers yes or no with a short reason; Jev answers one yes-or-no question with a
+probability, and a listing is promoted at 0.5 or above (ADR 0012, ADR 0013). A
+model can only promote a listing, never hide one (ADR 0003).
+
+`evaluation/` scores the keyword gate, each model, and each model behind the
+gate, against a labels file you write by `evaluation/labelling_rule.md`:
+
+```
+python evaluation/run.py --labels your_labels.csv --models google/gemini-3.5-flash-lite,typesafe/jev-1.14
+```
+
+- **What we found,** on 214 listings with 4 relevant
+  (`evaluation/results/2026-10-29/report.txt`, charts in `docs/charts/`):
+  Gemini 3.5 Flash-Lite caught 3 of the 4 with 29 false alarms, at 0.77 s a
+  call and $0.18 per 1,000 listings. Jev 1.14 caught all 4 with 105 false
+  alarms, at 0.17 s and $0.03, but its probabilities were poorly calibrated:
+  Brier 0.31, against 0.02 for always guessing the base rate. No model returned
+  a malformed reply.
+- **The research used a longer keyword list and a fuller supplier profile**
+  than this copy's short examples, so a run here gives different numbers.
+- **Check it:** `python -m unittest tests.test_ai_relevance tests.test_evaluation
+  tests.test_merge_labels`.
