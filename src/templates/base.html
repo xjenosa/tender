@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tender{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='tender.css') }}">
+  {% if embed %}<base target="_top">{% endif %}
+  <script src="{{ url_for('static', filename='rowgrid.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}app{% endblock %}{% if embed %} embed{% endif %}{% if show_rail %} has-rail{% endif %}">
+{% if not embed %}
+  <header>
+    <a class="wordmark" href="{{ url_for('home') }}">tender</a>
+    <nav>
+      {% if show_rail %}
+      <button type="button" class="nav-toggle" id="railToggle" aria-label="Toggle sidebar"
+              aria-pressed="false" title="Toggle sidebar">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="panel-fill" d="M5 4 h4 v16 h-4 a2 2 0 0 1 -2 -2 v-12 a2 2 0 0 1 2 -2 z"/>
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <line x1="9" y1="4" x2="9" y2="20"/>
+        </svg>
+      </button>
+      {% endif %}
+      <span class="nav-spacer"></span>
+      <div class="bell-wrap">
+        <button type="button" class="bell-btn" id="bellBtn" aria-label="Reminders"
+                aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="bell-dot" id="bellDot" hidden></span>
+        </button>
+        <div class="bell-pop" id="bellMenu" hidden>
+          <div class="bell-head">Reminders</div>
+          <div class="bell-list" id="bellList"><div class="bell-empty">Nothing due soon.</div></div>
+        </div>
+      </div>
+      <div class="gear-wrap">
+        <button type="button" class="gear-btn" id="gearBtn" aria-label="Settings"
+                aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <div class="gear-pop" id="gearMenu" hidden>
+          <a href="{{ url_for('settings') }}" data-modal="Settings">Settings</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <div class="header-pad" aria-hidden="true"></div>
+  {% if show_rail %}{% include '_tender_rail.html' %}{% endif %}
+{% endif %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+{% if not embed %}
+  <div class="modal-backdrop" id="appModal" hidden>
+    <div class="modal-frame">
+      <div class="modal-bar">
+        <span class="modal-title" id="appModalTitle"></span>
+        <button type="button" class="modal-x" id="appModalClose" aria-label="Close">&times;</button>
+      </div>
+      <iframe class="modal-iframe" id="appModalFrame" title="popup" src="about:blank"></iframe>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='shell.js') }}"></script>
+{% endif %}
+</body>
+</html>
