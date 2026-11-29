@@ -1,0 +1,6 @@
+<aside class="mrail no-print" id="tenderRail" aria-label="Tender views">
+  {% for key, label in tender_nav['items'] %}
+  <a class="mrail-link{% if key == tender_nav['active'] %} active{% endif %}"
+     href="{{ url_for('tender_board', board=key) }}">{{ label }}</a>
+  {% endfor %}
+</aside>

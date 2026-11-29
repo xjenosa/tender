@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}All Tenders - Tender{% endblock %}
+{% block bodyclass %}app tender{% endblock %}
+{% block content %}
+{% macro acard(c) %}
+<article class="tacard{% if c.in_bidding %} inbid{% endif %}{% if c.not_relevant %} notrel{% endif %}" data-id="{{ c.id }}" style="--src:{{ c.source_color }}">
+  <div class="tacard-main">
+    <div class="tacard-title">{{ c.title }}</div>
+    <div class="tacard-meta">
+      {% if c.in_bidding %}<span class="tacard-flag stage">{{ c.stage_flag }}</span>{% endif %}
+      <span class="tacard-src">{{ c.source_label }}</span>
+      {% if c.customer %}<span class="tacard-cust">{{ c.customer }}</span>{% endif %}
+      {% if c.deadline_word %}<span class="tacard-date{% if c.deadline_overdue %} overdue{% elif c.deadline_urgent %} urgent{% endif %}">Closes {{ c.deadline_word }}</span>{% endif %}
+      {% if c.changed %}<span class="tacard-flag changed">Updated</span>{% endif %}
+      {% if c.now_matches %}<span class="tacard-flag match">Now matches</span>{% endif %}
+      {% if c.not_relevant %}<span class="tacard-flag muted">Not relevant</span>{% endif %}
+    </div>
+  </div>
+  <div class="tacard-detail" hidden>
+    <div class="tacard-drow"><span class="tacard-dl">{{ 'Got there' if c.in_bidding else 'Why here' }}</span><span>{{ c.reason }}</span></div>
+    {% if c.description %}<div class="tacard-drow"><span class="tacard-dl">Details</span><span class="tacard-desc">{{ c.description }}</span></div>{% endif %}
+    {% if c.changed %}
+    <div class="tacard-drow"><span class="tacard-dl">Changed</span>
+      <ul class="tacard-diff">{% for d in c.changed %}<li>{{ d.label }}: <s>{{ d.old or '(blank)' }}</s> &rarr; <b>{{ d.new or '(blank)' }}</b></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+  <div class="tacard-actions">
+    {% if c.in_bidding %}
+    <button type="button" class="tacard-btn" data-open-tender="{{ c.id }}">Open card</button>
+    {% else %}
+    <button type="button" class="tacard-btn primary" data-promote="{{ c.id }}">Send to Bidding</button>
+    {% endif %}
+    {% if c.in_bidding %}
+    {% elif c.not_relevant %}
+    <button type="button" class="tacard-btn" data-restore-tender="{{ c.id }}">Restore</button>
+    {% else %}
+    <button type="button" class="tacard-btn ghost" data-notrel="{{ c.id }}">Not relevant</button>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+<div class="tboard-wrap">
+  <div class="tboard-top">
+    <h1>All Tenders</h1>
+    <button type="button" class="tboard-refresh" id="tRefresh"
+            title="Pull new tenders from the watched sources">Refresh sources</button>
+  </div>
+  <form class="tall-filter" method="get" action="{{ url_for('tender_board', board='all') }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search title, buyer or ref">
+    <select name="src" onchange="this.form.submit()">
+      <option value="">All sources</option>
+      {% for s in sources %}<option value="{{ s.key }}"{{ ' selected' if s.key == src }}>{{ s.label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="tform-btn">Search</button>
+    {% if searching %}<a class="tall-clear" href="{{ url_for('tender_board', board='all') }}">Clear</a>{% endif %}
+  </form>
+  <div class="tall-scroll">
+    {% if searching %}
+      {% if new_cards or earlier %}
+      <div class="tall-grid">{% for c in (new_cards + earlier) %}{{ acard(c) }}{% endfor %}</div>
+      {% else %}<p class="tcol-empty">No captured tender matches that search.</p>{% endif %}
+    {% else %}
+      {% if new_cards %}
+      <h2 class="tall-grouphead">New &amp; changed</h2>
+      <div class="tall-grid">{% for c in new_cards %}{{ acard(c) }}{% endfor %}</div>
+      {% endif %}
+      {% if earlier %}
+      <h2 class="tall-grouphead">Earlier</h2>
+      <div class="tall-grid">{% for c in earlier %}{{ acard(c) }}{% endfor %}</div>
+      {% endif %}
+      {% if not new_cards and not earlier %}
+      <p class="tcol-empty">Nothing captured yet. Refresh sources to pull from CIVD.</p>
+      {% endif %}
+      <p class="set-hint">Listings that closed more than {{ hide_days }} days ago are left out here. A search still finds them.</p>
+    {% endif %}
+  </div>
+</div>
+<script src="{{ url_for('static', filename='tender.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Dismissed - Tender{% endblock %}
+{% block bodyclass %}app tender{% endblock %}
+{% block content %}
+<div class="tboard-wrap">
+  <h1>Dismissed</h1>
+  <div class="tdis">
+    {% for c in cards %}
+    <div class="tdis-item" style="--src:{{ c.source_color }}">
+      <div>
+        <div class="td-title">{{ c.title }}{% if c.customer %}<span>{{ c.customer }}</span>{% endif %}</div>
+        <div class="td-stage">{{ stage_labels.get(c.stage, c.stage) }} &middot; {{ c.source_label }}</div>
+      </div>
+      <div class="td-actions">
+        <button type="button" data-restore-tender="{{ c.id }}">Restore</button>
+      </div>
+    </div>
+    {% endfor %}
+    {% if not cards %}<p class="tcol-empty">Nothing dismissed.</p>{% endif %}
+  </div>
+</div>
+<script src="{{ url_for('static', filename='tender.js') }}"></script>
+{% endblock %}

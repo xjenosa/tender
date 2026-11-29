@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Bidding' if board == 'bidding' else 'Fulfillment' }} - Tender{% endblock %}
+{% block bodyclass %}app tender{% endblock %}
+{% block content %}
+{% macro card(c, board) %}
+<article class="tcard{% if c.dismissed %} dismissed{% endif %}" data-id="{{ c.id }}" draggable="true"
+         style="--src:{{ c.source_color }}">
+  <div class="tcard-title">{{ c.title }}</div>
+  {% if c.customer %}<div class="tcard-cust">{{ c.customer }}</div>{% endif %}
+  {% if board != 'fulfillment' and c.model_reason %}<div class="tcard-why" title="Sent here by the model, not by a keyword"><span class="tcard-whylabel">Model</span> {{ c.model_reason }}</div>{% endif %}
+  <div class="tcard-meta">
+    {% if board == 'fulfillment' %}
+      {% if c.contract_value %}<span class="tcard-val">{{ c.contract_value | rupiah }}</span>{% endif %}
+      {% if c.payment_status %}<span class="tcard-pay">{{ c.payment_status }}</span>{% endif %}
+    {% elif c.primary_date %}
+      <span class="tcard-date{% if c.primary_date.days is not none and c.primary_date.days < 0 %} overdue{% elif c.primary_date.days is not none and c.primary_date.days <= 2 %} urgent{% endif %}">{{ c.primary_date.label }}: {{ c.primary_date.word }}</span>
+    {% endif %}
+  </div>
+  {% if board != 'fulfillment' and c.next_action %}<div class="tcard-next">{{ c.next_action }}</div>{% endif %}
+  {% if c.stage == 'lost' %}<div class="tcard-lost">Lost{% if c.lost_reason %}: {{ c.lost_reason }}{% endif %}{% if c.winner_price %} (winner {{ c.winner_price | rupiah }}){% endif %}</div>{% endif %}
+  <div class="tcard-foot">
+    <span class="tcard-srclabel">{{ c.source_label }}</span>
+  </div>
+  {% if c.dismissed %}<button type="button" class="tcard-restore" data-restore="{{ c.id }}">Restore</button>{% endif %}
+</article>
+{% endmacro %}
+
+<div class="tboard-wrap">
+  <div class="tboard-top">
+    <h1>{{ 'Bidding' if board == 'bidding' else 'Fulfillment' }}</h1>
+    {% if board == 'bidding' %}
+    <button type="button" class="tboard-refresh" id="tRefresh"
+            title="Pull new tenders from the watched sources">Refresh sources</button>
+    {% endif %}
+  </div>
+  <div class="tboard" id="tboard" data-board="{{ board }}">
+    {% for col in columns %}
+    <section class="tcol" data-stage="{{ col.key }}">
+      <div class="tcol-head"><span class="tcol-name">{{ col.label }}</span><span class="tcol-count">{{ col.cards|length }}</span></div>
+      <div class="tcol-cards" data-stage="{{ col.key }}">
+        {% for c in col.cards %}{{ card(c, board) }}{% endfor %}
+        {% if not col.cards %}<div class="tcol-empty">{% if col.key == 'spotted' %}Right-click to add a tender{% else %}Drop here{% endif %}</div>{% endif %}
+      </div>
+    </section>
+    {% endfor %}
+    {% if board == 'bidding' %}
+    {% for col in closed %}
+    <section class="tcol terminal" data-stage="{{ col.key }}">
+      <div class="tcol-head"><span class="tcol-name">{{ col.label }}</span><span class="tcol-count">{{ col.cards|length }}</span></div>
+      <div class="tcol-cards" data-stage="{{ col.key }}">
+        {% for c in col.cards %}{{ card(c, board) }}{% endfor %}
+        {% if not col.cards %}<div class="tcol-empty">Drop here</div>{% endif %}
+      </div>
+    </section>
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+<script src="{{ url_for('static', filename='tender.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Tender{% endblock %}
+{% block bodyclass %}app tender tender-card{% endblock %}
+{% block content %}
+<div class="tform">
+  <form id="tcardForm" autocomplete="off" onsubmit="return false">
+    <div class="tform-title"><input type="text" name="title" value="{{ t.title or '' }}" placeholder="Tender title"></div>
+
+    <div class="tform-tabs">
+      <button type="button" class="tform-tab active" data-pane="details">Details</button>
+      <button type="button" class="tform-tab" data-pane="dates">Dates</button>
+    </div>
+
+    <div class="tform-pane active" data-pane="details">
+      <div class="tform-grid">
+        <div class="tform-row">
+          <label for="tStage">Stage</label>
+          <select id="tStage">
+            {% for key, label, board in stages %}<option value="{{ key }}"{% if key == t.stage %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            {% for key, label in closed_stages %}<option value="{{ key }}"{% if key == t.stage %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="tform-row">
+          <label for="tSource">Source</label>
+          <select id="tSource" name="source">
+            {% for key, label, color in sources %}<option value="{{ key }}"{% if key == (t.source or 'manual') %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="tform-row wide">
+          <label for="tBuyer">Buyer</label>
+          <input id="tBuyer" type="text" name="customer_name" value="{{ t.customer_name or '' }}" placeholder="Who is buying">
+        </div>
+        <div class="tform-row">
+          <label for="tRef">Their tender / RFQ no.</label>
+          <input id="tRef" type="text" name="tender_ref" value="{{ t.tender_ref or '' }}" placeholder="Buyer's reference">
+        </div>
+        <div class="tform-row">
+          <label for="tPic">Person in charge</label>
+          <input id="tPic" type="text" name="pic" value="{{ t.pic or '' }}" placeholder="Name">
+        </div>
+        <div class="tform-row wide">
+          <label for="tNext">Next action</label>
+          <input id="tNext" type="text" name="next_action" value="{{ t.next_action or '' }}" placeholder="e.g. attend pre-bid meeting">
+        </div>
+        {% if t.model_reason %}
+        <div class="tform-row wide">
+          <span class="tform-label">Why the model sent it</span>
+          <div class="tform-desc tform-why">{{ t.model_reason }}</div>
+        </div>
+        {% endif %}
+        {% if t.description %}
+        <div class="tform-row wide">
+          <span class="tform-label">From the source</span>
+          <div class="tform-desc">{{ t.description }}</div>
+        </div>
+        {% endif %}
+
+        <div class="tform-sectlabel">Fulfillment &amp; outcome</div>
+        <div class="tform-row">
+          <label for="tValue">Contract value (Rp)</label>
+          <input id="tValue" type="text" name="contract_value" value="{{ (t.contract_value | round | int) if t.contract_value else '' }}" placeholder="Awarded value" inputmode="numeric">
+        </div>
+        <div class="tform-row">
+          <label for="tPay">Payment status</label>
+          <input id="tPay" type="text" name="payment_status" value="{{ t.payment_status or '' }}" placeholder="e.g. DP paid, awaiting balance">
+        </div>
+        <div class="tform-row">
+          <label for="tLost">Lost reason</label>
+          <input id="tLost" type="text" name="lost_reason" value="{{ t.lost_reason or '' }}" placeholder="Only if lost">
+        </div>
+        <div class="tform-row">
+          <label for="tWinner">Winner's price (Rp)</label>
+          <input id="tWinner" type="text" name="winner_price" value="{{ (t.winner_price | round | int) if t.winner_price else '' }}" placeholder="If known" inputmode="numeric">
+        </div>
+        <div class="tform-row wide">
+          <label for="tNotes">Notes</label>
+          <textarea id="tNotes" name="notes" rows="3" placeholder="Anything worth remembering about this deal">{{ t.notes or '' }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="tform-pane" data-pane="dates">
+      <div class="tform-grid">
+        <div class="tform-sectlabel">Bidding</div>
+        {% for f, lbl, phase in date_fields if phase == 'bidding' %}
+        <div class="tform-row">
+          <label for="d_{{ f }}">{{ lbl }}</label>
+          <input id="d_{{ f }}" type="date" name="{{ f }}" value="{{ t[f] or '' }}">
+        </div>
+        {% endfor %}
+        <div class="tform-sectlabel">Fulfillment</div>
+        {% for f, lbl, phase in date_fields if phase == 'fulfillment' %}
+        <div class="tform-row">
+          <label for="d_{{ f }}">{{ lbl }}</label>
+          <input id="d_{{ f }}" type="date" name="{{ f }}" value="{{ t[f] or '' }}">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </form>
+
+  <div class="tform-foot">
+    <span class="spacer"></span>
+    <span class="tform-saved" id="tSaved">Saved</span>
+    <button type="button" class="tform-btn ghost" data-card-action="{{ url_for('tender_dismiss', tid=t.id) }}">Dismiss</button>
+    <button type="button" class="tform-btn danger" data-card-action="{{ url_for('tender_delete', tid=t.id) }}">Delete</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SAVE = "{{ url_for('tender_save', tid=t.id) }}", STAGE = "{{ url_for('tender_stage', tid=t.id) }}";
+  var BOARD = "{{ url_for('tender_board', board='bidding') }}";
+  var form = document.getElementById('tcardForm'), saved = document.getElementById('tSaved'), timer;
+  function flash(){ if(!saved) return; saved.classList.add('show'); setTimeout(function(){ saved.classList.remove('show'); }, 1200); }
+  function save(){ fetch(SAVE, {method:'POST', body:new FormData(form)}).then(flash); }
+  function schedule(){ clearTimeout(timer); timer = setTimeout(save, 500); }
+  form.addEventListener('input', schedule);
+  form.addEventListener('change', schedule);
+  var stageSel = document.getElementById('tStage');
+  stageSel.addEventListener('change', function(e){
+    e.stopPropagation();
+    var fd = new FormData(); fd.append('stage', stageSel.value);
+    fetch(STAGE, {method:'POST', body:fd}).then(flash);
+  });
+  document.querySelectorAll('.tform-tab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      var name = tab.getAttribute('data-pane');
+      document.querySelectorAll('.tform-tab').forEach(function(t){ t.classList.toggle('active', t === tab); });
+      document.querySelectorAll('.tform-pane').forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-pane') === name); });
+    });
+  });
+  document.querySelectorAll('[data-card-action]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      fetch(btn.getAttribute('data-card-action'), {method:'POST'}).then(function(){
+        if(window.parent && window.parent.ShellModal) window.parent.ShellModal.close();
+        else window.location = BOARD;
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

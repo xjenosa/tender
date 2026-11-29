@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Settings - Tender{% endblock %}
+{% block bodyclass %}app settings-pg{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<form id="tenderForm" method="post" action="{{ url_for('settings_tender') }}" autocomplete="off">
+  <h2>Sources</h2>
+  <table class="edittable editable" id="tender_sources">
+    <thead><tr><th class="grip-h" aria-hidden="true"></th><th>Key</th><th>Label</th><th class="r">Colour</th></tr></thead>
+    <tbody>
+    {% for s in tender_sources %}
+    <tr><td class="grip-col"><span class="rowgrip" title="Drag to reorder; right-click the row for options">&#10303;</span></td>
+        <td><input name="src_key" value="{{ s.key }}" placeholder="civd" autocomplete="off" aria-label="Source key"></td>
+        <td><input name="src_label" value="{{ s.label }}" placeholder="CIVD SKK Migas" autocomplete="off" aria-label="Source label"></td>
+        <td class="r"><input name="src_color" type="color" value="{{ s.color }}" aria-label="Source colour"></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Keywords</h2>
+  <p class="set-hint">A matching tender goes straight to Bidding. Keywords with a dashed outline were learned from submitted bids.</p>
+  <div class="tender-kw">
+    <div class="tkw-add">
+      <input type="text" id="tkwInput" placeholder="Add a keyword or phrase, e.g. gear pump" autocomplete="off" aria-label="New keyword">
+      <button type="button" id="tkwAdd" class="tform-btn">Add</button>
+    </div>
+    <div class="tkw-list" id="tkwList">
+      {% for k in tender_keywords %}
+      <span class="tkw-chip{% if k.origin == 'learned' %} learned{% endif %}" data-term="{{ k.term }}"{% if k.origin == 'learned' %} title="Learned from a submitted bid"{% endif %}>{{ k.term }}<button type="button" class="tkw-x" aria-label="Remove {{ k.term }}" title="Remove">&times;</button></span>
+      {% endfor %}
+      {% if not tender_keywords %}<span class="tkw-empty">No keywords: every tender shows.</span>{% endif %}
+    </div>
+  </div>
+
+  <h2>Second-pass AI check</h2>
+  <p class="set-hint">Judges what the keywords missed and promotes plausible tenders to Bidding. It never hides one.</p>
+  <div class="grid3">
+    <label>Mode
+      <select name="tender_relevance_mode">
+        <option value="off"{{ ' selected' if settings.tender_relevance_mode not in ('ollama','api') }}>Off</option>
+        <option value="ollama"{{ ' selected' if settings.tender_relevance_mode == 'ollama' }}>Local (Ollama)</option>
+        <option value="api"{{ ' selected' if settings.tender_relevance_mode == 'api' }}>OpenRouter</option>
+      </select>
+    </label>
+    <label>Model
+      <input name="tender_relevance_model" value="{{ settings.tender_relevance_model or '' }}" placeholder="e.g. typesafe/jev-1.13">
+    </label>
+    <label>Endpoint
+      <input name="tender_relevance_endpoint" value="{{ settings.tender_relevance_endpoint or '' }}" placeholder="Ollama only">
+    </label>
+  </div>
+  <p class="set-hint">{% if openrouter_key_set %}OpenRouter key found in {{ key_variable }}.{% else %}No OpenRouter key: set {{ key_variable }} in the shell that starts the app. Until then the OpenRouter mode stays off.{% endif %}
+    A model id with typesafe/jev is asked as a decision model and any other as a chat model; leave it empty for {{ default_api_model }}.</p>
+</form>
+
+<script>
+(function(){
+  var form = document.getElementById('tenderForm'), timer;
+  function save(){
+    fetch(form.action, {method:'POST', body:new FormData(form)})
+      .then(function(r){ if(!r.ok) throw 0; })
+      .catch(function(){ clearTimeout(timer); timer = setTimeout(save, 2000); });
+  }
+  function schedule(){ clearTimeout(timer); timer = setTimeout(save, 600); }
+  form.addEventListener('input', schedule);
+  form.addEventListener('change', schedule);
+
+  var GRIP = '<td class="grip-col"><span class="rowgrip" title="Drag to reorder; right-click the row for options">&#10303;</span></td>';
+  function blankRow(){
+    var tr = document.createElement('tr');
+    tr.innerHTML = GRIP + '<td><input name="src_key" placeholder="key" aria-label="Source key"></td>' +
+      '<td><input name="src_label" placeholder="Label" aria-label="Source label"></td>' +
+      '<td class="r"><input name="src_color" type="color" value="#8e24aa" aria-label="Source colour"></td>';
+    return tr;
+  }
+  function insertRow(tr, where){
+    var row = blankRow();
+    tr.parentElement.insertBefore(row, where === 'above' ? tr : tr.nextElementSibling);
+    schedule();
+    row.querySelector('input').focus();
+  }
+  function deleteRow(tr){
+    var body = tr.parentElement;
+    if(body.querySelectorAll('tr').length <= 1) tr.querySelectorAll('input').forEach(function(i){ i.value = ''; });
+    else tr.remove();
+    schedule();
+  }
+  var sources = document.querySelector('#tender_sources tbody');
+  RowGrid.enableDrag(sources, 'tr', schedule);
+  RowGrid.attachMenu(sources, 'tr', { insert: insertRow, del: deleteRow });
+
+  var input = document.getElementById('tkwInput'), addBtn = document.getElementById('tkwAdd'),
+      list = document.getElementById('tkwList');
+  function chip(term){
+    var s = document.createElement('span'); s.className = 'tkw-chip'; s.setAttribute('data-term', term);
+    s.appendChild(document.createTextNode(term));
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'tkw-x';
+    b.setAttribute('aria-label', 'Remove ' + term); b.title = 'Remove'; b.innerHTML = '&times;';
+    s.appendChild(b); return s;
+  }
+  function add(){
+    var term = (input.value || '').trim(); if(!term) return;
+    var exists = Array.prototype.some.call(list.querySelectorAll('.tkw-chip'), function(c){
+      return (c.getAttribute('data-term') || '').toLowerCase() === term.toLowerCase(); });
+    var fd = new FormData(); fd.append('term', term);
+    fetch("{{ url_for('tender_keyword_add') }}", {method:'POST', body:fd})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && d.ok && !exists){
+          var empty = list.querySelector('.tkw-empty'); if(empty) empty.remove();
+          list.appendChild(chip(d.term));
+        }
+      });
+    input.value = ''; input.focus();
+  }
+  addBtn.addEventListener('click', add);
+  input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); add(); } });
+  list.addEventListener('click', function(e){
+    var x = e.target.closest('.tkw-x'); if(!x) return;
+    var c = x.closest('.tkw-chip'); if(!c) return;
+    var fd = new FormData(); fd.append('term', c.getAttribute('data-term'));
+    fetch("{{ url_for('tender_keyword_remove') }}", {method:'POST', body:fd}).then(function(){ c.remove(); });
+  });
+})();
+</script>
+{% endblock %}

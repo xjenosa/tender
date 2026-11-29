@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Calendar - Tender{% endblock %}
+{% block bodyclass %}app tender{% endblock %}
+{% block content %}
+<div class="tboard-wrap">
+  <div class="tcal">
+    <div class="tcal-head">
+      <a class="tcal-nav" href="{{ url_for('tender_board', board='calendar', y=prev.y, m=prev.m) }}" aria-label="Previous month">&lsaquo;</a>
+      <span class="tcal-title">{{ month_name }} {{ year }}</span>
+      <a class="tcal-nav" href="{{ url_for('tender_board', board='calendar', y=next.y, m=next.m) }}" aria-label="Next month">&rsaquo;</a>
+      <a class="tcal-today" href="{{ url_for('tender_board', board='calendar') }}">Today</a>
+    </div>
+    <div class="tcal-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    <div class="tcal-weeks">
+      {% for week in weeks %}
+      <div class="tcal-week">
+        {% for d in week %}
+        <div class="tcal-day{% if not d.in_month %} out{% endif %}{% if d.today %} today{% endif %}">
+          <span class="tcal-daynum">{{ d.day }}</span>
+          {% for ev in events.get(d.iso, []) %}
+          <span class="tcal-ev" style="--evc:{{ ev.color }}" data-open-tender="{{ ev.tid }}"
+                title="{{ ev.title }} - {{ ev.label }}{% if ev.customer %} ({{ ev.customer }}){% endif %}"><b>{{ ev.label }}</b> {{ ev.title }}</span>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='tender.js') }}"></script>
+{% endblock %}
