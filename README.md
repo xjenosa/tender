@@ -6,11 +6,28 @@ first. A language model looks only at what the keywords missed, and can promote
 a listing but never hide one. The app then tracks the listings worth bidding on,
 from first sight to a submitted bid.
 
+![The Bidding board after a refresh: one card the keyword list caught, and three the model added, each with its reason in a dashed box](docs/screenshot.jpg)
+
 It is also the code behind an AIP444 group research project: on this one
 triage task, how do a keyword list, a decision model (Jev) and a general LLM
 (Gemini 3.5 Flash-Lite) compare?
 
 **This copy runs on two saved CIVD pages, never the live site.**
+
+## Run it
+
+```
+pip install -r requirements.txt
+python src/app.py
+```
+
+Then open http://127.0.0.1:5050 and press Refresh sources. The keyword list is
+a short example; put your own in Settings. For the model step, set
+`OPENROUTER_API_KEY` and choose a mode and model in Settings.
+
+- **Check everything:** `python -m unittest` and `python tools/no_leak.py`.
+- **The demo** in our video follows `docs/Demo.md`.
+- **Every decision** behind the code is in `docs/decisions/`, one file each.
 
 ## Who builds what
 
@@ -26,6 +43,17 @@ their name below and writes their own section of this file.
 
 The rules every contributor follows, person or agent, are in `AGENTS.md`, and
 what "done" means is in `docs/Acceptance.md`.
+
+## A, the frame
+
+`src/app.py` is the Flask app: All Tenders, the Bidding board, the Calendar,
+Dismissed and Settings, with its pages in `src/templates/` and `src/static/`.
+Each Refresh runs the keyword gate, then the model on what the keywords missed.
+All Tenders shows every listing, the ones in Bidding shaded (ADR 0009); a
+revised listing keeps its card (ADR 0017); closed listings leave after 30 days
+(ADR 0010).
+
+- **Check it:** `python -m unittest tests.test_app`.
 
 ## B, the source
 
