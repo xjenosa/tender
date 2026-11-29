@@ -1,0 +1,51 @@
+214 labelled listings, 4 relevant
+
+keyword gate alone
+  alone    recall 0.50  precision 0.12  (caught 2, missed 2, let through 14, held back 196)
+
+google/gemini-3.5-flash-lite
+  alone    recall 0.75  precision 0.09  (caught 3, missed 1, let through 29, held back 181)
+  hybrid   recall 0.75  precision 0.09  (caught 3, missed 1, let through 31, held back 179)
+  calls 214, errors 0, malformed 0, latency mean 0.77s p95 1.11s, tokens 90257 in / 4823 out, cost $0.03913 ($0.1829 per 1,000)
+  answered by google/gemini-3.5-flash-lite
+
+typesafe/jev-1.13
+  alone    recall 0.75  precision 0.04  (caught 3, missed 1, let through 77, held back 133)
+  hybrid   recall 0.75  precision 0.04  (caught 3, missed 1, let through 78, held back 132)
+  calls 214, errors 0, malformed 0, latency mean 0.18s p95 0.24s, tokens 145119 in / 4708 out, cost $0.00609 ($0.0285 per 1,000)
+  answered by typesafe/jev-1.13-20260917
+  promote at   alone recall/precision    hybrid recall/precision
+     0.3        1.00 / 0.03                 1.00 / 0.03
+     0.4        1.00 / 0.04                 1.00 / 0.04
+     0.5        0.75 / 0.04                 0.75 / 0.04
+     0.6        0.75 / 0.05                 0.75 / 0.05
+     0.7        0.75 / 0.07                 0.75 / 0.07
+     0.8        0.50 / 0.08                 0.75 / 0.09
+     0.9        0.50 / 0.17                 0.75 / 0.14
+  calibration  Brier 0.232 over 214 listings (0 is perfect)
+     0.0 to 0.2   73 listings, said 0.11 on average, 0.00 were relevant
+     0.2 to 0.4   41 listings, said 0.30 on average, 0.00 were relevant
+     0.4 to 0.6   38 listings, said 0.50 on average, 0.03 were relevant
+     0.6 to 0.8   37 listings, said 0.69 on average, 0.03 were relevant
+     0.8 to 1.0   25 listings, said 0.88 on average, 0.08 were relevant
+
+typesafe/jev-1.14
+  alone    recall 1.00  precision 0.04  (caught 4, missed 0, let through 105, held back 105)
+  hybrid   recall 1.00  precision 0.04  (caught 4, missed 0, let through 105, held back 105)
+  calls 214, errors 0, malformed 0, latency mean 0.17s p95 0.22s, tokens 145119 in / 4708 out, cost $0.00609 ($0.0285 per 1,000)
+  answered by typesafe/jev-1.14-20261014
+  promote at   alone recall/precision    hybrid recall/precision
+     0.3        1.00 / 0.03                 1.00 / 0.03
+     0.4        1.00 / 0.03                 1.00 / 0.03
+     0.5        1.00 / 0.04                 1.00 / 0.04
+     0.6        1.00 / 0.05                 1.00 / 0.04
+     0.7        0.50 / 0.03                 0.75 / 0.04
+     0.8        0.50 / 0.05                 0.75 / 0.06
+     0.9        0.50 / 0.09                 0.75 / 0.09
+  calibration  Brier 0.312 over 214 listings (0 is perfect)
+     0.0 to 0.2   51 listings, said 0.13 on average, 0.00 were relevant
+     0.2 to 0.4   40 listings, said 0.27 on average, 0.00 were relevant
+     0.4 to 0.6   35 listings, said 0.50 on average, 0.00 were relevant
+     0.6 to 0.8   46 listings, said 0.70 on average, 0.04 were relevant
+     0.8 to 1.0   42 listings, said 0.90 on average, 0.05 were relevant
+
